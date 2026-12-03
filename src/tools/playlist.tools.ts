@@ -62,7 +62,9 @@ export function registerPlaylistTools(server: McpServer, context: AppContext): v
       if (uris !== undefined) {
         await spotify.playlists.addItems(playlist.id, parseUris(uris, PLAYLIST_ITEM_TYPES));
       }
-      return `Created ${formatPlaylist(playlist)}${uris ? ` with ${uris.length} items` : ""}.`;
+      // The create response predates the additions, so report the count and URI directly.
+      const visibility = playlist.public === true ? "public" : "private";
+      return `Created "${playlist.name}" (${visibility}) with ${uris?.length ?? 0} items: ${playlist.uri}`;
     },
   });
 

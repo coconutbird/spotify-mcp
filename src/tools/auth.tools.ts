@@ -34,8 +34,11 @@ export function registerAuthTools(server: McpServer, context: AppContext): void 
       if (outcome === "waiting") {
         return `Still waiting for approval. Ask the user to open this URL, then retry the request:\n${pending.url}`;
       }
-      const profile = await spotify.user.getProfile();
-      return `Connected to Spotify as ${profile.display_name ?? profile.id}.`;
+      // The login itself succeeded; a failed profile lookup must not report it as failed.
+      const profile = await spotify.user.getProfile().catch(() => undefined);
+      return profile
+        ? `Connected to Spotify as ${profile.display_name ?? profile.id}.`
+        : "Connected to Spotify.";
     },
   });
 }

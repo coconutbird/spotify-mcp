@@ -1,11 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
+
 import { resolveSettings } from "../config/settings.ts";
 import type { Storage, StoredToken } from "../config/storage.ts";
+import type { AccountsClient } from "./accounts-client.ts";
 import { listenForCallback } from "./callback-server.ts";
-import { SCOPES } from "./scopes.ts";
-import { requestToken } from "./token-client.ts";
 
-const AUTHORIZE_URL = "https://accounts.spotify.com/authorize";
 /** How long a started login keeps listening for the browser redirect. */
 const LOGIN_WINDOW_MS = 10 * 60_000;
 const LOOPBACK_HOSTS: Record<string, true> = { "127.0.0.1": true, "[::1]": true };
@@ -19,10 +18,12 @@ export interface PendingLogin {
 /** Runs the PKCE authorization-code flow; a login already in progress is reused. */
 export class LoginFlow {
   private readonly storage: Storage;
+  private readonly accounts: AccountsClient;
   private pending: PendingLogin | undefined;
 
-  constructor(storage: Storage) {
+  constructor(storage: Storage, accounts: AccountsClient) {
     this.storage = storage;
+    this.accounts = accounts;
   }
 
   async start(): Promise<PendingLogin> {
@@ -41,7 +42,7 @@ export class LoginFlow {
 
     const done = code
       .then((received) =>
-        requestToken(clientId, {
+        this.accounts.requestToken(clientId, {
           grant_type: "authorization_code",
           code: received,
           redirect_uri: redirectUri,
@@ -58,23 +59,10 @@ export class LoginFlow {
     // A caller that stops waiting must not crash the process with an unhandled rejection.
     done.catch(() => undefined);
 
-    this.pending = { url: authorizeUrl(clientId, redirectUri, verifier, state), done };
+    const codeChallenge = createHash("sha256").update(verifier).digest("base64url");
+    this.pending = { url: this.accounts.authorizeUrl({ clientId, redirectUri, codeChallenge, state }), done };
     return this.pending;
   }
-}
-
-function authorizeUrl(clientId: string, redirectUri: string, verifier: string, state: string): string {
-  const url = new URL(AUTHORIZE_URL);
-  url.search = new URLSearchParams({
-    client_id: clientId,
-    response_type: "code",
-    redirect_uri: redirectUri,
-    code_challenge_method: "S256",
-    code_challenge: createHash("sha256").update(verifier).digest("base64url"),
-    state,
-    scope: SCOPES.join(" "),
-  }).toString();
-  return url.toString();
 }
 
 /** Spotify only accepts http redirects to a loopback IP literal, not `localhost`. */

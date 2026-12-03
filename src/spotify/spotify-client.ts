@@ -14,8 +14,8 @@ export class SpotifyClient {
   readonly playlists: PlaylistService;
   readonly user: UserService;
 
-  constructor(tokens: TokenProvider) {
-    const http = createApiClient(tokens);
+  constructor(tokens: TokenProvider, apiBaseUrl: string) {
+    const http = createApiClient(tokens, apiBaseUrl);
     this.catalog = new CatalogService(http);
     this.player = new PlayerService(http);
     this.library = new LibraryService(http);

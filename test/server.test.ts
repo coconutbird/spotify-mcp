@@ -17,7 +17,7 @@ describe("MCP server", () => {
 
   before(async () => {
     dir = await mkdtemp(join(tmpdir(), "spotify-mcp-"));
-    const server = createMcpServer(createAppContext(new Storage(dir)));
+    const server = createMcpServer(createAppContext({ storage: new Storage(dir) }));
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     client = new Client({ name: "test", version: "0" });
     await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);

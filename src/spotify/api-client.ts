@@ -12,7 +12,6 @@ declare module "axios" {
   }
 }
 
-const API_BASE_URL = "https://api.spotify.com/v1";
 const REQUEST_TIMEOUT_MS = 15_000;
 /** Longest Retry-After (seconds) worth waiting out inside a single tool call. */
 const MAX_RETRY_AFTER_S = 10;
@@ -21,8 +20,8 @@ const MAX_RETRY_AFTER_S = 10;
  * Creates the Web API axios instance: injects the bearer token, retries once after a
  * 401 (forcing a token refresh) or a short 429, and maps failures to SpotifyApiError.
  */
-export function createApiClient(tokens: TokenProvider): AxiosInstance {
-  const client = axios.create({ baseURL: API_BASE_URL, timeout: REQUEST_TIMEOUT_MS });
+export function createApiClient(tokens: TokenProvider, baseUrl: string): AxiosInstance {
+  const client = axios.create({ baseURL: baseUrl, timeout: REQUEST_TIMEOUT_MS });
 
   client.interceptors.request.use(async (config) => {
     config.headers.Authorization = `Bearer ${await tokens.getAccessToken(config.retried)}`;

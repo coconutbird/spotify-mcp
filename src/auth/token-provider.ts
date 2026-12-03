@@ -1,7 +1,7 @@
 import { resolveSettings } from "../config/settings.ts";
 import type { Storage, StoredToken } from "../config/storage.ts";
+import type { AccountsClient } from "./accounts-client.ts";
 import { AuthRequiredError } from "./errors.ts";
-import { requestToken } from "./token-client.ts";
 
 /** Refresh this long before the access token actually expires. */
 const EXPIRY_SKEW_MS = 60_000;
@@ -9,10 +9,12 @@ const EXPIRY_SKEW_MS = 60_000;
 /** Hands out valid access tokens; concurrent callers share one refresh. */
 export class TokenProvider {
   private readonly storage: Storage;
+  private readonly accounts: AccountsClient;
   private refreshing: Promise<StoredToken> | undefined;
 
-  constructor(storage: Storage) {
+  constructor(storage: Storage, accounts: AccountsClient) {
     this.storage = storage;
+    this.accounts = accounts;
   }
 
   async getAccessToken(forceRefresh = false): Promise<string> {
@@ -34,7 +36,7 @@ export class TokenProvider {
 
   private async refresh(token: StoredToken): Promise<StoredToken> {
     try {
-      const next = await requestToken(
+      const next = await this.accounts.requestToken(
         token.clientId,
         { grant_type: "refresh_token", refresh_token: token.refreshToken },
         token,

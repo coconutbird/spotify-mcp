@@ -115,7 +115,9 @@ src/
     types.ts, uri.ts   response types, URI/URL parsing
   tools/               one module per tool group (*.tools.ts) plus shared params/resolvers
   format/              plain-text renderings returned to the model
-test/                  node:test suites (run directly from TypeScript)
+test/                  unit suites (node:test, run directly from TypeScript)
+  integration/         MCP client → server → services → axios → a local fake Spotify over HTTP
+  support/             the fake Spotify server and the integration harness
 ```
 
 ## License
